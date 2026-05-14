@@ -4,6 +4,8 @@ from constants import SCREEN_WIDTH, SCREEN_HEIGHT
 from logger import log_state
 from player import Player
 from shot import Shot
+from bomb import Bomb
+from explosion import Projectile
 from asteroid import Asteroid
 from asteroidfield import AsteroidField
 from logger import log_event
@@ -22,10 +24,14 @@ def main():
 
     asteroids = pygame.sprite.Group()
     shots = pygame.sprite.Group()
+    bombs = pygame.sprite.Group()
+    bomb_frags = pygame.sprite.Group()
 
     AsteroidField.containers = (updatable)
     Asteroid.containers = (asteroids, updatable, drawable)
     Shot.containers = (shots, updatable, drawable)
+    Bomb.containers = (bombs, updatable, drawable)
+    Projectile.containers = (bomb_frags, updatable, drawable)
 
     player = Player(SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2)
 
@@ -37,6 +43,7 @@ def main():
 
     while True:
         updatable.update(dt)
+        dt = clock.tick(60) / 1000
 
         for asteroid in asteroids:
             if player.collides_with(asteroid):
@@ -49,7 +56,18 @@ def main():
                     log_event("asteroid_shot")
                     asteroid.split()
                     shot.kill()
-                
+        for asteroid in asteroids:
+            for bomb in bombs:
+                if bomb.collides_with(asteroid):
+                    log_event("bomb_destroyed")
+                    bomb.kill()
+            
+        for asteroid in asteroids:
+            for frag in bomb_frags:
+                if frag.collides_with(asteroid):
+                    log_event("asteroid_exploded")
+                    asteroid.split()
+                    frag.kill()
 
         screen.fill("black")
 
@@ -59,11 +77,10 @@ def main():
 
         pygame.display.flip()
         log_state()
-
-        dt = clock.tick(60) / 1000
         
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
+                print("game quitter loser")
                 return
 
 if __name__ == "__main__":
